@@ -17,12 +17,17 @@ use Illuminate\Database\Seeder;
  * Sur une base fraîche, les identifiants sont donc connus d'avance :
  * magasins 1 à 3, vendeurs 1 à 6, articles 1 à 6. La collection Bruno s'appuie dessus.
  *
+ * Tous les vendeurs de démonstration ont le mot de passe DEMO_PASSWORD
+ * (par exemple awa.dossou@demo.test / demo1234). À ne jamais utiliser hors démonstration.
+ *
  * Le stock initial passe par le StockService, et non par des insertions directes :
  * chaque quantité a ainsi un historique cohérent (opérations et mouvements),
  * exactement comme en fonctionnement réel.
  */
 class DemoDataSeeder extends Seeder
 {
+    public const string DEMO_PASSWORD = 'demo1234';
+
     public function __construct(private readonly StockService $stock) {}
 
     public function run(): void
@@ -71,6 +76,7 @@ class DemoDataSeeder extends Seeder
                 'first_name' => $firstName,
                 'last_name' => $lastName,
                 'email' => $email,
+                'password' => self::DEMO_PASSWORD,
                 'is_active' => $isActive,
             ]);
         }

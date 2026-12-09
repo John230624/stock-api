@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Data\SupplyStockData;
 use App\Models\Article;
 use App\Models\Seller;
 use App\Models\Store;
+use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -16,17 +18,25 @@ class ReferenceDataTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsSeller();
+    }
+
     #[Test]
     public function un_magasin_est_cree_puis_retrouve_par_recherche(): void
     {
-        $this->postJson('/api/stores', ['code' => 'CTN-02', 'name' => 'Cotonou Port'])
+        $this->postJson('/api/stores', ['code' => 'CTN-02', 'name' => 'Cotonou Xwlacodji'])
             ->assertCreated()
             ->assertJsonPath('data.code', 'CTN-02')
             ->assertJsonPath('data.address', null);
 
         Store::factory()->create(['code' => 'ZZZ-99', 'name' => 'Autre']);
 
-        $this->getJson('/api/stores?search=Port')
+        // Terme absent des noms générés par la factory (« Magasin <ville> ») : résultat déterministe.
+        $this->getJson('/api/stores?search=Xwlacodji')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.code', 'CTN-02');
@@ -63,10 +73,26 @@ class ReferenceDataTest extends TestCase
             'first_name' => 'Awa',
             'last_name' => 'Dossou',
             'email' => 'awa@demo.test',
+            'password' => 'motdepasse1',
         ])
             ->assertCreated()
             ->assertJsonPath('data.is_active', true)
-            ->assertJsonPath('data.store.id', $store->id);
+            ->assertJsonPath('data.store.id', $store->id)
+            ->assertJsonMissingPath('data.password');
+    }
+
+    #[Test]
+    public function un_mot_de_passe_trop_faible_est_refuse(): void
+    {
+        $this->postJson('/api/sellers', [
+            'store_id' => Store::factory()->create()->id,
+            'first_name' => 'Awa',
+            'last_name' => 'Dossou',
+            'email' => 'awa@demo.test',
+            'password' => 'court',
+        ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['password']]]);
     }
 
     #[Test]
@@ -143,5 +169,22 @@ class ReferenceDataTest extends TestCase
             ->assertOk()
             ->assertSee('API REST de gestion de stock')
             ->assertSee('/api/stock-operations/transfer');
+    }
+
+    #[Test]
+    public function le_tableau_de_bord_affiche_les_alertes_et_le_stock_du_magasin_choisi(): void
+    {
+        $stores = Store::factory()->count(2)->create();
+        $article = Article::factory()->create(['name' => 'Riz parfumé']);
+        $stockService = app(StockService::class);
+        $stockService->supply(new SupplyStockData($stores[1]->id, $article->id, 2));
+        $stockService->setLowStockThreshold($stores[1]->id, $article->id, 5);
+
+        $this->get("/?store={$stores[1]->id}")
+            ->assertOk()
+            ->assertViewHas('selectedStore', fn (Store $store) => $store->is($stores[1]))
+            ->assertViewHas('kpis', fn (array $kpis) => $kpis['lowStocks'] === 1)
+            ->assertSee('Riz parfumé')
+            ->assertSee('Sous le seuil');
     }
 }

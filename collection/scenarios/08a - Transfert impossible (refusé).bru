@@ -1,13 +1,17 @@
 meta {
   name: 08a - Transfert impossible (refusé)
   type: http
-  seq: 10
+  seq: 12
 }
 
 post {
   url: {{baseUrl}}/stock-operations/transfer
   body: json
   auth: none
+}
+
+headers {
+  Authorization: Bearer {{sellerToken}}
 }
 
 body:json {

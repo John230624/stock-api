@@ -1,0 +1,16 @@
+meta {
+  name: Requête sans jeton (refusée)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/stores
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.error.code: eq "UNAUTHENTICATED"
+}

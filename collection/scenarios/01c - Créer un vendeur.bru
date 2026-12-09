@@ -1,7 +1,7 @@
 meta {
   name: 01c - Créer un vendeur
   type: http
-  seq: 3
+  seq: 4
 }
 
 post {
@@ -10,20 +10,27 @@ post {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{managerToken}}
+}
+
 body:json {
   {
     "store_id": {{storeId}},
     "first_name": "Jean",
     "last_name": "Scénario",
-    "email": "jean.scenario@demo.test"
+    "email": "jean.{{runId}}@demo.test",
+    "password": "{{newSellerPassword}}"
   }
 }
 
 vars:post-response {
   sellerId: res.body.data.id
+  sellerEmail: res.body.data.email
 }
 
 assert {
   res.status: eq 201
   res.body.data.is_active: eq true
+  res.body.data.password: isUndefined
 }

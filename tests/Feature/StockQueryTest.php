@@ -35,7 +35,7 @@ class StockQueryTest extends TestCase
         $this->stockService = app(StockService::class);
         $this->store = Store::factory()->create();
         $this->article = Article::factory()->create();
-        $this->seller = Seller::factory()->for($this->store)->create();
+        $this->seller = $this->actingAsSeller(Seller::factory()->for($this->store)->create());
     }
 
     #[Test]

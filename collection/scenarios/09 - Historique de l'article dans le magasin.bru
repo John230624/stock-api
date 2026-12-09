@@ -1,13 +1,17 @@
 meta {
   name: 09 - Historique de l'article dans le magasin
   type: http
-  seq: 13
+  seq: 15
 }
 
 get {
   url: {{baseUrl}}/stores/{{storeId}}/articles/{{articleId}}/movements?order=asc
   body: none
   auth: none
+}
+
+headers {
+  Authorization: Bearer {{sellerToken}}
 }
 
 assert {

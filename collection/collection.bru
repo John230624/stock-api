@@ -5,16 +5,19 @@ headers {
 docs {
   # Stock API : scénarios de démonstration
 
-  À rejouer dans l'ordre, sur une base fraîche :
+  Prérequis : données de démonstration chargées, puis serveur lancé.
 
-      php artisan migrate:fresh --seed
+      php artisan migrate --seed
       php artisan serve
 
-  Puis choisir l'environnement « Local » et lancer le dossier « scenarios » (Run).
+  Choisir l'environnement « Local », puis lancer le dossier « scenarios » (Run).
   Chaque requête vérifie son résultat avec un bloc « assert ».
-  Les identifiants créés au scénario 1 sont mémorisés dans les variables
-  storeId, articleId et sellerId, et réutilisés par les scénarios suivants.
 
-  Les données de démonstration fournissent le magasin 1 (Cotonou Centre)
-  et son vendeur 1 (Awa Dossou), utilisés comme « autre magasin ».
+  La collection est rejouable sans réinitialiser la base : la première requête tire
+  un identifiant de passage (runId), utilisé dans les codes, SKU et e-mails créés.
+
+  Comptes utilisés :
+  - Awa Dossou (magasin 1, données de démo) : crée le référentiel, puis sert de
+    « vendeur d'un autre magasin » au scénario 6 ;
+  - le vendeur créé au scénario 1 : réalise toutes les opérations de son magasin.
 }

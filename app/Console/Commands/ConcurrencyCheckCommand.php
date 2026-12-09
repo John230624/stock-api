@@ -14,10 +14,15 @@ use RuntimeException;
  * une vraie concurrence. Cette commande lance N processus PHP en parallèle, qui
  * vendent chacun une unité du même article sur une base SQLite dédiée, puis vérifie :
  *
- * - qu'exactement min(N, stock) ventes ont été acceptées, les autres refusées ;
+ * - qu'aucune erreur technique ne survient ;
+ * - que les ventes acceptées sont exactement min(tentatives abouties, stock) ;
  * - que le stock final n'est jamais négatif et correspond aux ventes acceptées ;
  * - que l'historique est exact : un mouvement par vente, et des « stock_after »
  *   qui se suivent sans trou ni doublon.
+ *
+ * Sous très forte charge, une vente peut être refusée parce que la base est restée
+ * occupée (l'API répond alors 503 DATABASE_BUSY). Ce refus est sans risque, rien n'est
+ * écrit : il est compté à part et ne fausse aucune vérification.
  *
  * La base de vérification est séparée : la base de travail n'est pas modifiée.
  */
@@ -68,7 +73,7 @@ class ConcurrencyCheckCommand extends Command
      * Lance toutes les ventes en même temps et collecte le résultat de chacune.
      *
      * @param  array<string, string>  $env
-     * @return array<string, int> Nombre de résultats par type (OK, REFUSED, ERROR).
+     * @return array<string, int> Nombre de résultats par type (OK, REFUSED, BUSY, ERROR).
      */
     private function runConcurrentSales(int $workers, array $env): array
     {
@@ -76,12 +81,14 @@ class ConcurrencyCheckCommand extends Command
             for ($i = 1; $i <= $workers; $i++) {
                 $pool->as("vente-{$i}")
                     ->path(base_path())
+                    // Large marge : sur une machine chargée, démarrer N processus PHP prend du temps.
+                    ->timeout(300)
                     ->env($env)
                     ->command([PHP_BINARY, 'artisan', 'stock:concurrency-worker', 'sell']);
             }
         })->start()->wait();
 
-        $outcomes = ['OK' => 0, 'REFUSED' => 0, 'ERROR' => 0];
+        $outcomes = ['OK' => 0, 'REFUSED' => 0, 'BUSY' => 0, 'ERROR' => 0];
 
         foreach ($results as $name => $result) {
             $outcome = trim($result->output());
@@ -114,13 +121,15 @@ class ConcurrencyCheckCommand extends Command
      */
     private function verify(array $outcomes, array $report, int $workers, int $initialStock): bool
     {
-        $expectedSales = min($workers, $initialStock);
+        // Une vente refusée pour base occupée n'a rien écrit : elle ne compte pas comme tentative aboutie.
+        $completedAttempts = $workers - $outcomes['BUSY'];
+        $expectedSales = min($completedAttempts, $initialStock);
         // Chaque vente acceptée laisse une unité de moins : stock-1, stock-2, …
         $expectedHistory = $expectedSales > 0 ? range($initialStock - 1, $initialStock - $expectedSales) : [];
 
         $checks = [
             'Ventes acceptées' => [$expectedSales, $outcomes['OK']],
-            'Ventes refusées (stock insuffisant)' => [$workers - $expectedSales, $outcomes['REFUSED']],
+            'Ventes refusées (stock insuffisant)' => [$completedAttempts - $expectedSales, $outcomes['REFUSED']],
             'Erreurs techniques' => [0, $outcomes['ERROR']],
             'Stock final' => [$initialStock - $expectedSales, $report['quantity']],
             'Mouvements de sortie enregistrés' => [$expectedSales, $report['out_movements']],
@@ -137,6 +146,10 @@ class ConcurrencyCheckCommand extends Command
         }
 
         $this->table(['Vérification', 'Attendu', 'Obtenu', ''], $rows);
+
+        if ($outcomes['BUSY'] > 0) {
+            $this->components->warn("{$outcomes['BUSY']} vente(s) refusée(s) car la base est restée occupée (503 côté API) : rien n'a été écrit pour elles.");
+        }
 
         $passed
             ? $this->components->info('Stock et historique cohérents sous concurrence.')

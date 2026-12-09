@@ -127,7 +127,7 @@
 
         /* Cartes */
         .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-        .card-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+        .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
         .card-header h2 { font-size: 1rem; }
         .card-header p { margin: 0.125rem 0 0; color: var(--muted); font-size: 0.8125rem; }
         .card-body { padding: 1.25rem; }
@@ -158,6 +158,7 @@
         .method-put { background: var(--primary-subtle); color: var(--primary-emphasis); }
 
         select {
+            max-width: 100%;
             font: inherit; color: var(--text); background: var(--surface);
             border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.375rem 0.75rem;
         }
@@ -198,9 +199,9 @@
                 <a href="#endpoints">Endpoints</a>
                 <a href="#erreurs">Erreurs</a>
             </nav>
-            <span class="status" id="api-status" role="status">
+            <span class="status" data-state="ok">
                 <span class="status-dot"></span>
-                <span data-status-label>Connexion à l'API…</span>
+                <span>Données au {{ now()->format('d/m/Y à H:i') }}</span>
             </span>
         </div>
     </header>
@@ -211,17 +212,17 @@
             <h1>API REST de gestion de stock multi-magasins</h1>
             <p>
                 Magasins, vendeurs, articles et stocks. Chaque approvisionnement, vente ou transfert
-                est tracé dans un historique immuable. Les données ci-dessous sont lues en direct
-                depuis l'API.
+                est tracé dans un historique immuable. Le tableau de bord ci-dessous est calculé
+                à l'affichage de la page, avec les mêmes requêtes que l'API.
             </p>
         </section>
 
         <section id="tableau-de-bord" aria-label="Tableau de bord">
             <div class="kpis">
-                <div class="card kpi"><div class="kpi-label">Magasins</div><div class="kpi-value" data-kpi="stores">–</div></div>
-                <div class="card kpi"><div class="kpi-label">Articles au catalogue</div><div class="kpi-value" data-kpi="articles">–</div></div>
-                <div class="card kpi"><div class="kpi-label">Vendeurs actifs</div><div class="kpi-value" data-kpi="sellers">–</div></div>
-                <div class="card kpi"><div class="kpi-label">Alertes de stock bas</div><div class="kpi-value is-alert" data-kpi="alerts">–</div></div>
+                <div class="card kpi"><div class="kpi-label">Magasins</div><div class="kpi-value">{{ number_format($kpis['stores'], 0, ',', ' ') }}</div></div>
+                <div class="card kpi"><div class="kpi-label">Articles au catalogue</div><div class="kpi-value">{{ number_format($kpis['articles'], 0, ',', ' ') }}</div></div>
+                <div class="card kpi"><div class="kpi-label">Vendeurs actifs</div><div class="kpi-value">{{ number_format($kpis['activeSellers'], 0, ',', ' ') }}</div></div>
+                <div class="card kpi"><div class="kpi-label">Alertes de stock bas</div><div class="kpi-value is-alert">{{ number_format($kpis['lowStocks'], 0, ',', ' ') }}</div></div>
             </div>
 
             <div class="grid-2">
@@ -237,7 +238,22 @@
                             <thead>
                                 <tr><th>Magasin</th><th>Article</th><th class="num">Stock</th><th class="num">Seuil</th><th>Niveau</th></tr>
                             </thead>
-                            <tbody id="alerts-body"><tr><td colspan="5" class="empty">Chargement…</td></tr></tbody>
+                            <tbody>
+                                @forelse ($lowStocks as $stock)
+                                    <tr>
+                                        <td>{{ $stock->store->name }}</td>
+                                        <td>{{ $stock->article->name }}<div class="sku">{{ $stock->article->sku }}</div></td>
+                                        <td class="num">{{ $stock->quantity }}</td>
+                                        <td class="num">{{ $stock->low_stock_threshold }}</td>
+                                        <td>
+                                            {{-- Remplissage par rapport au seuil : 0 % = rupture, 100 % = seuil atteint. --}}
+                                            <div class="gauge"><span style="width: {{ min(100, (int) round($stock->quantity / $stock->low_stock_threshold * 100)) }}%"></span></div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="5" class="empty">Aucun stock sous son seuil.</td></tr>
+                                @endforelse
+                            </tbody>
                         </table>
                     </div>
                 </article>
@@ -248,14 +264,40 @@
                             <h2>Stock par magasin</h2>
                             <p><code>GET /api/stores/{store}/stocks</code></p>
                         </div>
-                        <select id="store-select" aria-label="Magasin"></select>
+                        @if ($stores->isNotEmpty())
+                            <form method="get" action="{{ route('home') }}#tableau-de-bord">
+                                <select name="store" aria-label="Magasin" onchange="this.form.submit()">
+                                    @foreach ($stores as $store)
+                                        <option value="{{ $store->id }}" @selected($store->is($selectedStore))>{{ $store->name }} ({{ $store->code }})</option>
+                                    @endforeach
+                                </select>
+                                <noscript><button type="submit">Afficher</button></noscript>
+                            </form>
+                        @endif
                     </div>
                     <div class="table-wrap">
                         <table>
                             <thead>
                                 <tr><th>Article</th><th class="num">Quantité</th><th class="num">Seuil</th><th>Statut</th></tr>
                             </thead>
-                            <tbody id="stock-body"><tr><td colspan="4" class="empty">Chargement…</td></tr></tbody>
+                            <tbody>
+                                @forelse ($storeStocks as $stock)
+                                    <tr>
+                                        <td>{{ $stock->article->name }}<div class="sku">{{ $stock->article->sku }}</div></td>
+                                        <td class="num">{{ $stock->quantity }}</td>
+                                        <td class="num">{{ $stock->low_stock_threshold > 0 ? $stock->low_stock_threshold : '–' }}</td>
+                                        <td>
+                                            @if ($stock->isBelowThreshold())
+                                                <span class="badge badge-low">Sous le seuil</span>
+                                            @else
+                                                <span class="badge badge-ok">OK</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="4" class="empty">Aucun article en stock dans ce magasin.</td></tr>
+                                @endforelse
+                            </tbody>
                         </table>
                     </div>
                 </article>
@@ -306,7 +348,12 @@
 }</pre>
             </article>
             <article class="card">
-                <div class="card-header"><div><h2>Codes d'erreur</h2></div></div>
+                <div class="card-header">
+                    <div>
+                        <h2>Codes d'erreur</h2>
+                        <p>Toutes les routes exigent <code>Authorization: Bearer &lt;jeton&gt;</code>, sauf la connexion.</p>
+                    </div>
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>HTTP</th><th>Code</th><th>Cas</th></tr></thead>
@@ -315,7 +362,12 @@
                             <tr><td>422</td><td><code>SELLER_NOT_ALLOWED</code></td><td class="endpoint-desc">Vendeur d'un autre magasin ou désactivé</td></tr>
                             <tr><td>422</td><td><code>SAME_STORE_TRANSFER</code></td><td class="endpoint-desc">Source et destination identiques</td></tr>
                             <tr><td>422</td><td><code>VALIDATION_FAILED</code></td><td class="endpoint-desc">Données invalides, détail par champ</td></tr>
+                            <tr><td>401</td><td><code>UNAUTHENTICATED</code></td><td class="endpoint-desc">Jeton absent, invalide ou expiré</td></tr>
+                            <tr><td>401</td><td><code>INVALID_CREDENTIALS</code></td><td class="endpoint-desc">E-mail ou mot de passe incorrect</td></tr>
+                            <tr><td>403</td><td><code>SELLER_INACTIVE</code></td><td class="endpoint-desc">Connexion d'un vendeur désactivé</td></tr>
+                            <tr><td>429</td><td><code>TOO_MANY_REQUESTS</code></td><td class="endpoint-desc">Plus de 6 tentatives de connexion par minute</td></tr>
                             <tr><td>404</td><td><code>NOT_FOUND</code></td><td class="endpoint-desc">Ressource ou route introuvable</td></tr>
+                            <tr><td>503</td><td><code>DATABASE_BUSY</code></td><td class="endpoint-desc">Base momentanément occupée, rien n'est écrit : réessayer</td></tr>
                             <tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td class="endpoint-desc">Erreur inattendue, sans détail en production</td></tr>
                         </tbody>
                     </table>
@@ -328,151 +380,5 @@
         Palette inspirée de la charte Kaisss · Collection de scénarios dans <code>collection/</code>
     </footer>
 
-    <script>
-        /**
-         * Tableau de bord : lit l'API en direct.
-         * Tout texte venant de l'API est inséré avec textContent, jamais en HTML.
-         */
-        (() => {
-            const statusEl = document.getElementById('api-status');
-            const statusLabel = statusEl.querySelector('[data-status-label]');
-            const storeSelect = document.getElementById('store-select');
-            const numberFormat = new Intl.NumberFormat('fr-FR');
-
-            async function getJson(path) {
-                const response = await fetch(path, { headers: { Accept: 'application/json' } });
-                if (!response.ok) {
-                    throw new Error(`${response.status} sur ${path}`);
-                }
-                return response.json();
-            }
-
-            /** Crée un élément avec du texte et des classes facultatives. */
-            function el(tag, text = '', className = '') {
-                const node = document.createElement(tag);
-                if (text !== '') node.textContent = text;
-                if (className) node.className = className;
-                return node;
-            }
-
-            /** Cellule « nom de l'article + SKU ». */
-            function articleCell(article) {
-                const td = el('td');
-                td.append(el('div', article.name), el('div', article.sku, 'sku'));
-                return td;
-            }
-
-            function emptyRow(tbody, colspan, message) {
-                const td = el('td', message, 'empty');
-                td.colSpan = colspan;
-                const tr = el('tr');
-                tr.append(td);
-                tbody.replaceChildren(tr);
-            }
-
-            function setKpi(name, value) {
-                document.querySelector(`[data-kpi="${name}"]`).textContent = numberFormat.format(value);
-            }
-
-            async function loadKpis() {
-                const [stores, articles, sellers, alerts] = await Promise.all([
-                    getJson('/api/stores?per_page=1'),
-                    getJson('/api/articles?per_page=1'),
-                    getJson('/api/sellers?is_active=1&per_page=1'),
-                    getJson('/api/stocks/low?per_page=1'),
-                ]);
-                setKpi('stores', stores.meta.total);
-                setKpi('articles', articles.meta.total);
-                setKpi('sellers', sellers.meta.total);
-                setKpi('alerts', alerts.meta.total);
-            }
-
-            async function loadAlerts() {
-                const tbody = document.getElementById('alerts-body');
-                const { data } = await getJson('/api/stocks/low?per_page=8');
-
-                if (data.length === 0) {
-                    emptyRow(tbody, 5, 'Aucun stock sous son seuil.');
-                    return;
-                }
-
-                tbody.replaceChildren(...data.map((stock) => {
-                    const tr = el('tr');
-                    const gauge = el('div', '', 'gauge');
-                    const fill = el('span');
-                    fill.style.width = `${Math.round((stock.quantity / stock.low_stock_threshold) * 100)}%`;
-                    gauge.append(fill);
-                    const gaugeCell = el('td');
-                    gaugeCell.append(gauge);
-
-                    tr.append(
-                        el('td', stock.store.name),
-                        articleCell(stock.article),
-                        el('td', numberFormat.format(stock.quantity), 'num'),
-                        el('td', numberFormat.format(stock.low_stock_threshold), 'num'),
-                        gaugeCell,
-                    );
-                    return tr;
-                }));
-            }
-
-            async function loadStores() {
-                const { data } = await getJson('/api/stores?per_page=100');
-                storeSelect.replaceChildren(...data.map((store) => {
-                    const option = el('option', `${store.name} (${store.code})`);
-                    option.value = store.id;
-                    return option;
-                }));
-                if (data.length > 0) {
-                    await loadStoreStock(data[0].id);
-                } else {
-                    emptyRow(document.getElementById('stock-body'), 4, 'Aucun magasin.');
-                }
-            }
-
-            async function loadStoreStock(storeId) {
-                const tbody = document.getElementById('stock-body');
-                const { data } = await getJson(`/api/stores/${encodeURIComponent(storeId)}/stocks?per_page=100`);
-
-                if (data.length === 0) {
-                    emptyRow(tbody, 4, 'Aucun article en stock dans ce magasin.');
-                    return;
-                }
-
-                tbody.replaceChildren(...data.map((stock) => {
-                    const tr = el('tr');
-                    const statusCell = el('td');
-                    statusCell.append(stock.is_low_stock
-                        ? el('span', 'Sous le seuil', 'badge badge-low')
-                        : el('span', 'OK', 'badge badge-ok'));
-
-                    tr.append(
-                        articleCell(stock.article),
-                        el('td', numberFormat.format(stock.quantity), 'num'),
-                        el('td', stock.low_stock_threshold > 0 ? numberFormat.format(stock.low_stock_threshold) : '–', 'num'),
-                        statusCell,
-                    );
-                    return tr;
-                }));
-            }
-
-            storeSelect.addEventListener('change', () => {
-                loadStoreStock(storeSelect.value).catch(showError);
-            });
-
-            function showError(error) {
-                statusEl.dataset.state = 'error';
-                statusLabel.textContent = 'API injoignable';
-                console.error(error);
-            }
-
-            Promise.all([loadKpis(), loadAlerts(), loadStores()])
-                .then(() => {
-                    statusEl.dataset.state = 'ok';
-                    statusLabel.textContent = 'API en ligne';
-                })
-                .catch(showError);
-        })();
-    </script>
 </body>
 </html>

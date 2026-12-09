@@ -1,7 +1,7 @@
 meta {
   name: 06 - Vente par le vendeur d'un autre magasin (refusée)
   type: http
-  seq: 8
+  seq: 10
 }
 
 post {
@@ -10,13 +10,20 @@ post {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{managerToken}}
+}
+
 body:json {
   {
     "store_id": {{storeId}},
     "article_id": {{articleId}},
-    "quantity": 1,
-    "seller_id": {{otherStoreSellerId}}
+    "quantity": 1
   }
+}
+
+docs {
+  Awa Dossou est affectée au magasin 1 : elle ne peut pas vendre dans le magasin du scénario.
 }
 
 assert {

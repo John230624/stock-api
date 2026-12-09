@@ -1,7 +1,7 @@
 meta {
   name: 01a - Créer un magasin
   type: http
-  seq: 1
+  seq: 2
 }
 
 post {
@@ -10,9 +10,13 @@ post {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{managerToken}}
+}
+
 body:json {
   {
-    "code": "SCN-01",
+    "code": "SCN-{{runId}}",
     "name": "Magasin Scénario",
     "address": "Boulevard de la Marina, Cotonou"
   }
@@ -24,5 +28,5 @@ vars:post-response {
 
 assert {
   res.status: eq 201
-  res.body.data.code: eq "SCN-01"
+  res.body.data.id: isNumber
 }

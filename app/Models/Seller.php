@@ -5,21 +5,26 @@ namespace App\Models;
 use Database\Factories\SellerFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
- * Vendeur affecté à un magasin.
+ * Vendeur affecté à un magasin. C'est aussi l'utilisateur authentifié de l'API :
+ * il se connecte avec son e-mail et son mot de passe, et reçoit un jeton Sanctum.
  *
  * @property int $id
  * @property int $store_id
  * @property string $first_name
  * @property string $last_name
  * @property string $email
+ * @property string|null $password Haché ; null = le vendeur ne peut pas se connecter.
  * @property bool $is_active
  */
-class Seller extends Model
+class Seller extends Authenticatable
 {
+    use HasApiTokens;
+
     /** @use HasFactory<SellerFactory> */
     use HasFactory;
 
@@ -28,7 +33,17 @@ class Seller extends Model
         'first_name',
         'last_name',
         'email',
+        'password',
         'is_active',
+    ];
+
+    /**
+     * Le mot de passe, même haché, ne doit jamais apparaître dans une réponse.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
     ];
 
     /**
@@ -48,6 +63,8 @@ class Seller extends Model
     {
         return [
             'is_active' => 'boolean',
+            // Haché automatiquement à l'enregistrement.
+            'password' => 'hashed',
         ];
     }
 

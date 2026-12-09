@@ -14,7 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Pas de page de connexion à laquelle rediriger : un appel non authentifié à l'API
+        // reçoit simplement une erreur 401 au format JSON commun.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Toutes les erreurs de l'API sont rendues au même format JSON,

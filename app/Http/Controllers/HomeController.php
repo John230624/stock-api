@@ -2,19 +2,37 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\StockDashboard;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 /**
- * Page d'accueil : présentation de l'API, tableau de bord en direct et référence des endpoints.
+ * Page d'accueil : présentation de l'API, tableau de bord et référence des endpoints.
+ *
+ * Le tableau de bord est calculé côté serveur : l'API exige un jeton,
+ * que la page n'a pas à manipuler.
  */
 class HomeController extends Controller
 {
     /**
-     * GET /
+     * GET /?store={id}
+     *
+     * Le paramètre « store » choisit le magasin affiché. Absent ou inconnu,
+     * le premier magasin par ordre alphabétique est affiché.
      */
-    public function __invoke(): View
+    public function __invoke(Request $request, StockDashboard $dashboard): View
     {
-        return view('home', ['endpoints' => $this->endpoints()]);
+        $stores = $dashboard->stores();
+        $selectedStore = $stores->firstWhere('id', $request->integer('store')) ?? $stores->first();
+
+        return view('home', [
+            'kpis' => $dashboard->kpis(),
+            'lowStocks' => $dashboard->lowStocks(),
+            'stores' => $stores,
+            'selectedStore' => $selectedStore,
+            'storeStocks' => $dashboard->storeStocks($selectedStore),
+            'endpoints' => $this->endpoints(),
+        ]);
     }
 
     /**
@@ -25,6 +43,11 @@ class HomeController extends Controller
     private function endpoints(): array
     {
         return [
+            'Authentification' => [
+                ['POST', '/api/auth/login', 'Connexion : e-mail et mot de passe, renvoie un jeton (seule route publique)'],
+                ['GET', '/api/auth/me', 'Vendeur associé au jeton'],
+                ['POST', '/api/auth/logout', 'Révoque le jeton utilisé'],
+            ],
             'Magasins' => [
                 ['GET', '/api/stores', 'Liste paginée · filtre search'],
                 ['POST', '/api/stores', 'Créer un magasin'],
@@ -33,7 +56,7 @@ class HomeController extends Controller
             ],
             'Vendeurs' => [
                 ['GET', '/api/sellers', 'Liste paginée · filtres search, store_id, is_active'],
-                ['POST', '/api/sellers', 'Créer un vendeur'],
+                ['POST', '/api/sellers', 'Créer un vendeur (avec mot de passe)'],
                 ['GET', '/api/sellers/{seller}', "Détail d'un vendeur"],
                 ['PUT|PATCH', '/api/sellers/{seller}', 'Modifier ou désactiver un vendeur'],
             ],
@@ -50,9 +73,9 @@ class HomeController extends Controller
                 ['GET', '/api/stocks/low', 'Stocks sous leur seuil · filtres store_id, article_id'],
             ],
             'Opérations' => [
-                ['POST', '/api/stock-operations/supply', 'Approvisionner un magasin'],
-                ['POST', '/api/stock-operations/sale', 'Enregistrer une vente'],
-                ['POST', '/api/stock-operations/transfer', 'Transférer entre deux magasins'],
+                ['POST', '/api/stock-operations/supply', 'Approvisionner son magasin'],
+                ['POST', '/api/stock-operations/sale', 'Enregistrer une vente dans son magasin'],
+                ['POST', '/api/stock-operations/transfer', 'Transférer depuis son magasin vers un autre'],
                 ['GET', '/api/stock-operations/{operation}', "Détail d'une opération et de ses mouvements"],
             ],
         ];
