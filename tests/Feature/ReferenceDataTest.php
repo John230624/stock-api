@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Data\SupplyStockData;
 use App\Models\Article;
 use App\Models\Seller;
 use App\Models\Store;
+use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -143,5 +145,22 @@ class ReferenceDataTest extends TestCase
             ->assertOk()
             ->assertSee('API REST de gestion de stock')
             ->assertSee('/api/stock-operations/transfer');
+    }
+
+    #[Test]
+    public function le_tableau_de_bord_affiche_les_alertes_et_le_stock_du_magasin_choisi(): void
+    {
+        $stores = Store::factory()->count(2)->create();
+        $article = Article::factory()->create(['name' => 'Riz parfumé']);
+        $stockService = app(StockService::class);
+        $stockService->supply(new SupplyStockData($stores[1]->id, $article->id, 2));
+        $stockService->setLowStockThreshold($stores[1]->id, $article->id, 5);
+
+        $this->get("/?store={$stores[1]->id}")
+            ->assertOk()
+            ->assertViewHas('selectedStore', fn (Store $store) => $store->is($stores[1]))
+            ->assertViewHas('kpis', fn (array $kpis) => $kpis['lowStocks'] === 1)
+            ->assertSee('Riz parfumé')
+            ->assertSee('Sous le seuil');
     }
 }

@@ -2,19 +2,37 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\StockDashboard;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 /**
- * Page d'accueil : présentation de l'API, tableau de bord en direct et référence des endpoints.
+ * Page d'accueil : présentation de l'API, tableau de bord et référence des endpoints.
+ *
+ * Le tableau de bord est calculé côté serveur : l'API exige un jeton,
+ * que la page n'a pas à manipuler.
  */
 class HomeController extends Controller
 {
     /**
-     * GET /
+     * GET /?store={id}
+     *
+     * Le paramètre « store » choisit le magasin affiché. Absent ou inconnu,
+     * le premier magasin par ordre alphabétique est affiché.
      */
-    public function __invoke(): View
+    public function __invoke(Request $request, StockDashboard $dashboard): View
     {
-        return view('home', ['endpoints' => $this->endpoints()]);
+        $stores = $dashboard->stores();
+        $selectedStore = $stores->firstWhere('id', $request->integer('store')) ?? $stores->first();
+
+        return view('home', [
+            'kpis' => $dashboard->kpis(),
+            'lowStocks' => $dashboard->lowStocks(),
+            'stores' => $stores,
+            'selectedStore' => $selectedStore,
+            'storeStocks' => $dashboard->storeStocks($selectedStore),
+            'endpoints' => $this->endpoints(),
+        ]);
     }
 
     /**
