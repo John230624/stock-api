@@ -13,6 +13,9 @@ use App\Models\StockMovement;
 use App\Models\Store;
 use App\Services\StockService;
 use Illuminate\Console\Command;
+use Illuminate\Database\DetectsConcurrencyErrors;
+use Illuminate\Database\QueryException;
+use PDOException;
 
 /**
  * Processus de travail de « stock:concurrency-check ». Usage interne, masqué de la liste.
@@ -22,6 +25,8 @@ use Illuminate\Console\Command;
  */
 class ConcurrencyWorkerCommand extends Command
 {
+    use DetectsConcurrencyErrors;
+
     protected $signature = 'stock:concurrency-worker
         {action : setup, sell ou report}
         {--stock=10 : Stock initial (action setup)}';
@@ -60,7 +65,8 @@ class ConcurrencyWorkerCommand extends Command
     }
 
     /**
-     * Tente de vendre une unité et écrit le résultat sur la sortie standard.
+     * Tente de vendre une unité et écrit le résultat sur la sortie standard :
+     * OK (vendue), REFUSED (stock insuffisant) ou BUSY (base occupée, rien d'écrit).
      */
     private function sell(StockService $stock): int
     {
@@ -69,6 +75,12 @@ class ConcurrencyWorkerCommand extends Command
             $this->output->write('OK');
         } catch (InsufficientStockException) {
             $this->output->write('REFUSED');
+        } catch (QueryException|PDOException $e) {
+            // Même cas que la réponse 503 DATABASE_BUSY de l'API ; toute autre erreur SQL remonte.
+            if (! $this->causedByConcurrencyError($e)) {
+                throw $e;
+            }
+            $this->output->write('BUSY');
         }
 
         return self::SUCCESS;

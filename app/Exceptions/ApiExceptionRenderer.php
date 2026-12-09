@@ -4,8 +4,11 @@ namespace App\Exceptions;
 
 use App\Exceptions\Domain\BusinessRuleException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\DetectsConcurrencyErrors;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use PDOException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -26,6 +29,8 @@ use Throwable;
  */
 final class ApiExceptionRenderer
 {
+    use DetectsConcurrencyErrors;
+
     public function render(Throwable $e): JsonResponse
     {
         return match (true) {
@@ -47,6 +52,15 @@ final class ApiExceptionRenderer
                 401,
                 'UNAUTHENTICATED',
                 'Authentification requise.',
+            ),
+
+            // Verrou non obtenu à temps (base occupée, interblocage) : rien n'a été écrit,
+            // le client peut simplement réessayer.
+            ($e instanceof QueryException || $e instanceof PDOException) && $this->causedByConcurrencyError($e) => $this->respond(
+                503,
+                'DATABASE_BUSY',
+                'La base de données est momentanément occupée. Réessayez dans un instant.',
+                headers: ['Retry-After' => '1'],
             ),
 
             // Laravel a déjà converti ModelNotFoundException en NotFoundHttpException

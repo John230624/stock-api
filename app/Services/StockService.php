@@ -15,7 +15,10 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\StockOperation;
 use Closure;
+use Illuminate\Database\DetectsConcurrencyErrors;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use PDOException;
 
 /**
  * Point d'entrée unique de toute modification du stock.
@@ -34,14 +37,26 @@ use Illuminate\Support\Facades\DB;
  *    la même transaction, alors que le verrou d'écriture est détenu (transaction
  *    IMMEDIATE sous SQLite, verrou de ligne sous MySQL / PostgreSQL). Aucune autre
  *    opération ne peut modifier cette ligne entre-temps.
+ *
+ * 4. Base occupée : si le verrou d'écriture n'est pas obtenu à temps, l'opération est
+ *    rejouée quelques fois. Au-delà, l'erreur remonte et l'API répond 503 DATABASE_BUSY.
  */
 final class StockService
 {
+    use DetectsConcurrencyErrors;
+
     /**
      * Nombre de tentatives en cas d'erreur de concurrence (interblocage, base occupée).
      * Laravel ne rejoue la transaction que pour ces erreurs, jamais pour une règle métier.
      */
     private const int TRANSACTION_ATTEMPTS = 3;
+
+    /**
+     * Nombre d'essais quand la base reste verrouillée au-delà de busy_timeout dès l'ouverture
+     * de la transaction. Laravel ne rejoue pas ce cas lui-même : il survient avant le premier
+     * essai de DB::transaction().
+     */
+    private const int BUSY_ATTEMPTS = 3;
 
     /**
      * Approvisionne un magasin en un article.
@@ -113,10 +128,25 @@ final class StockService
      */
     private function runOperation(Closure $callback): StockOperation
     {
-        /** @var StockOperation $operation */
-        $operation = DB::transaction($callback, self::TRANSACTION_ATTEMPTS);
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                /** @var StockOperation $operation */
+                $operation = DB::transaction($callback, self::TRANSACTION_ATTEMPTS);
 
-        return $operation->load(['seller', 'movements']);
+                return $operation->load(['seller', 'movements']);
+            } catch (QueryException|PDOException $e) {
+                // Un échec à l'ouverture (BEGIN) remonte en PDOException brute, pas en QueryException.
+                // Rejouer est sans risque : la transaction n'a pas démarré ou a été annulée,
+                // donc rien n'a été écrit. Une règle métier refusée n'arrive jamais ici.
+                if ($attempt >= self::BUSY_ATTEMPTS || ! $this->causedByConcurrencyError($e)) {
+                    throw $e;
+                }
+
+                // Attente courte et aléatoire, pour que les requêtes en attente ne se
+                // réveillent pas toutes au même instant.
+                usleep(random_int(50_000, 200_000));
+            }
+        }
     }
 
     /**
