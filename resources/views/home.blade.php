@@ -3,47 +3,52 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#262624">
     <title>{{ config('app.name') }} · API de gestion de stock</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     {{--
-        Système visuel : palette chaude (crème, encre, terracotta) et petit jeu de composants
+        Système visuel : thème sombre (anthracite chaud, crème, terracotta) et petit jeu de composants
         partagés (boutons, champs, cartes, tableaux, badges, blocs de code).
         Titres en serif (Lora), interface en sans-serif (Poppins), replis sur les polices système.
         Feuille de style intégrée : la page ne demande ni npm ni étape de build.
     --}}
     <style>
+        /* Thème sombre unique : surfaces anthracite chaudes, texte crème, accent terracotta. */
         :root {
-            /* Neutres */
-            --bg: #faf9f5;
-            --surface: #ffffff;
-            --surface-sunken: #f5f4ed;
-            --border: #e8e6dc;
-            --border-strong: #d6d3c6;
-            --ink: #141413;
-            --text: #3d3d3a;
-            --muted: #6b6a64;
+            /* Neutres, du plus profond au plus clair */
+            --bg: #262624;
+            --surface: #30302e;
+            --surface-raised: #383835;
+            --surface-sunken: #1f1e1d;
+            --border: #3d3c38;
+            --border-strong: #4f4e49;
+            --ink: #faf9f5;
+            --text: #d4d2c8;
+            --muted: #9c9a91;
 
-            /* Accent terracotta. --accent-strong porte un texte blanc (contraste 5:1). */
+            /* Accent terracotta. --accent-strong porte un texte blanc (contraste 4,8:1). */
             --accent: #d97757;
-            --accent-strong: #b05730;
-            --accent-strong-hover: #974a29;
+            --accent-strong: #b85634;
+            --accent-strong-hover: #a54b2d;
             --accent-on: #ffffff;
-            --accent-soft: #f6e7df;
-            --accent-text: #a4502d;
+            --accent-soft: #432c24;
+            --accent-text: #eb9a7d;
 
             /* Statuts */
-            --success-text: #56673f;
-            --success-soft: #eaeee2;
-            --warning-text: #a4502d;
-            --warning-soft: #f8e6dd;
-            --info-text: #3c6a96;
-            --info-soft: #e5edf5;
-            --neutral-soft: #efede5;
+            --success-text: #a9bd8c;
+            --success-soft: #2f3628;
+            --warning-text: #eb9a7d;
+            --warning-soft: #432c24;
+            --info-text: #9ec0e3;
+            --info-soft: #28323d;
+            --neutral-soft: #3a3935;
 
-            --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.05);
-            --focus: 0 0 0 3px rgba(217, 119, 87, 0.35);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+            --shadow-lg: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.35);
+            --focus: 0 0 0 3px rgba(217, 119, 87, 0.45);
             --radius-sm: 6px;
             --radius: 8px;
             --radius-lg: 14px;
@@ -51,38 +56,7 @@
             --font-ui: "Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
             --font-display: "Lora", Georgia, "Times New Roman", serif;
             --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-            color-scheme: light;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #262624;
-                --surface: #30302e;
-                --surface-sunken: #1f1e1d;
-                --border: #3e3d39;
-                --border-strong: #52514b;
-                --ink: #faf9f5;
-                --text: #d6d4cb;
-                --muted: #a3a198;
-
-                /* En sombre, le terracotta clair porte un texte foncé (contraste 6:1). */
-                --accent-strong: #d97757;
-                --accent-strong-hover: #e48c6f;
-                --accent-on: #1f1e1d;
-                --accent-soft: #46302a;
-                --accent-text: #eb9a7d;
-
-                --success-text: #a9bd8c;
-                --success-soft: #333a2a;
-                --warning-text: #eb9a7d;
-                --warning-soft: #46302a;
-                --info-text: #9ec0e3;
-                --info-soft: #2a3542;
-                --neutral-soft: #3a3935;
-
-                --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-                color-scheme: dark;
-            }
+            color-scheme: dark;
         }
 
         /* Base */
@@ -119,7 +93,7 @@
         .btn-primary { background: var(--accent-strong); color: var(--accent-on); }
         .btn-primary:hover { background: var(--accent-strong-hover); }
         .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
-        .btn-secondary:hover { background: var(--surface-sunken); }
+        .btn-secondary:hover { background: var(--surface-raised); }
         .btn-ghost { background: transparent; color: var(--muted); }
         .btn-ghost:hover { background: var(--neutral-soft); color: var(--ink); }
         .btn-sm { height: 2rem; padding: 0 0.625rem; font-size: 0.8125rem; border-radius: var(--radius-sm); }
@@ -129,7 +103,7 @@
             appearance: none; max-width: 100%;
             height: 2.25rem; padding: 0 2.25rem 0 0.75rem;
             border: 1px solid var(--border-strong); border-radius: var(--radius);
-            background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6a64' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.625rem center;
+            background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239c9a91' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.625rem center;
             color: var(--ink); font: 400 0.875rem var(--font-ui); cursor: pointer;
         }
         .select:hover { border-color: var(--muted); }
@@ -178,21 +152,15 @@
         /* Introduction */
         .hero { padding: 4rem 0 2.5rem; }
         .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; align-items: center; }
-        .preview { box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04), 0 12px 32px rgba(20, 20, 19, 0.07); }
+        .preview { background: var(--surface); box-shadow: var(--shadow-lg); }
         .preview-head { display: flex; align-items: center; gap: 0.625rem; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--border); }
         .preview-head .path { overflow: hidden; text-overflow: ellipsis; }
         .preview-head .badge { margin-left: auto; }
         .preview-label { padding: 0.75rem 1.125rem 0; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
         .preview pre { margin: 0; padding: 0.5rem 1.125rem 1rem; color: var(--ink); font-size: 0.78rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
         .preview-divider { border-top: 1px dashed var(--border); }
-        .eyebrow {
-            display: inline-flex; align-items: center; gap: 0.5rem;
-            padding: 0.25rem 0.75rem; border: 1px solid var(--border); border-radius: 999px;
-            background: var(--surface); color: var(--muted); font-size: 0.8125rem; font-weight: 500;
-        }
-        .eyebrow-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); }
         .hero h1 {
-            margin-top: 1.25rem; max-width: 42rem;
+            max-width: 42rem;
             font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.875rem); font-weight: 500; letter-spacing: -0.01em;
         }
         .hero .lead { margin-top: 1rem; max-width: 40rem; font-size: 1.0625rem; color: var(--muted); }
@@ -280,6 +248,8 @@
         .json-number { color: var(--success-text); }
 
         footer { margin-top: 2rem; padding: 2rem 0 3rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.8125rem; }
+        footer a { color: var(--muted); text-decoration: none; }
+        footer a:hover { color: var(--ink); }
         footer .container { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 
         @media (max-width: 1024px) {
@@ -331,7 +301,6 @@
                 <a href="#erreurs">Erreurs</a>
             </nav>
             <div class="topbar-actions">
-                <span class="badge badge-success">API en service</span>
                 <a class="btn btn-secondary btn-sm" href="#demarrer">
                     <svg aria-hidden="true"><use href="#i-book"/></svg>Guide
                 </a>
@@ -343,7 +312,6 @@
         <section class="hero">
             <div class="container hero-grid">
                 <div>
-                <span class="eyebrow"><span class="eyebrow-dot"></span>Laravel {{ app()->version() }} · PHP {{ PHP_MAJOR_VERSION }}.{{ PHP_MINOR_VERSION }} · SQLite</span>
                 <h1>API REST de gestion de stock multi-magasins</h1>
                 <p class="lead">
                     Magasins, vendeurs, articles et stocks. Chaque approvisionnement, vente ou transfert
@@ -395,7 +363,7 @@
                 <div class="section-head">
                     <div>
                         <h2 id="apercu-titre">Aperçu du stock</h2>
-                        <p>Calculé à l'affichage de la page, avec les mêmes requêtes que l'API · {{ now()->format('d/m/Y à H:i') }}</p>
+                        <p>Mêmes règles et mêmes requêtes que l'API.</p>
                     </div>
                 </div>
 
@@ -661,8 +629,8 @@ php artisan serve</pre>
 
     <footer>
         <div class="container">
-            <span>Stock API · API REST de gestion de stock multi-magasins</span>
-            <span>Scénarios rejouables dans <span class="code-tag">collection/</span></span>
+            <span>Stock API</span>
+            <a href="#demarrer">Guide de démarrage</a>
         </div>
     </footer>
 
