@@ -366,6 +366,7 @@
                             <tr><td>403</td><td><code>SELLER_INACTIVE</code></td><td class="endpoint-desc">Connexion d'un vendeur désactivé</td></tr>
                             <tr><td>429</td><td><code>TOO_MANY_REQUESTS</code></td><td class="endpoint-desc">Plus de 6 tentatives de connexion par minute</td></tr>
                             <tr><td>404</td><td><code>NOT_FOUND</code></td><td class="endpoint-desc">Ressource ou route introuvable</td></tr>
+                            <tr><td>503</td><td><code>DATABASE_BUSY</code></td><td class="endpoint-desc">Base momentanément occupée, rien n'est écrit : réessayer</td></tr>
                             <tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td class="endpoint-desc">Erreur inattendue, sans détail en production</td></tr>
                         </tbody>
                     </table>
