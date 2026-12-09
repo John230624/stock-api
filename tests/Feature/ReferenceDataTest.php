@@ -135,4 +135,13 @@ class ReferenceDataTest extends TestCase
             ->assertStatus(405)
             ->assertJsonPath('error.code', 'METHOD_NOT_ALLOWED');
     }
+
+    #[Test]
+    public function la_page_d_accueil_presente_l_api(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('API REST de gestion de stock')
+            ->assertSee('/api/stock-operations/transfer');
+    }
 }
