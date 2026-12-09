@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\StockDashboard;
+use Database\Seeders\DemoDataSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -32,6 +33,8 @@ class HomeController extends Controller
             'selectedStore' => $selectedStore,
             'storeStocks' => $dashboard->storeStocks($selectedStore),
             'endpoints' => $this->endpoints(),
+            // Compte utilisé dans l'exemple de connexion de la section « Démarrer ».
+            'demoAccount' => ['email' => 'awa.dossou@demo.test', 'password' => DemoDataSeeder::DEMO_PASSWORD],
         ]);
     }
 
