@@ -1,0 +1,25 @@
+meta {
+  name: Erreur de validation
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/stock-operations/supply
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "store_id": {{storeId}},
+    "article_id": {{articleId}},
+    "quantity": 0
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error.code: eq "VALIDATION_FAILED"
+  res.body.error.details.quantity: isDefined
+}

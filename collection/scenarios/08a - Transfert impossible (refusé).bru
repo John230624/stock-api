@@ -1,0 +1,26 @@
+meta {
+  name: 08a - Transfert impossible (refusé)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/stock-operations/transfer
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "source_store_id": {{storeId}},
+    "destination_store_id": {{otherStoreId}},
+    "article_id": {{articleId}},
+    "quantity": 1000
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error.code: eq "INSUFFICIENT_STOCK"
+  res.body.error.details.available: eq 30
+}

@@ -1,0 +1,29 @@
+meta {
+  name: 01b - Créer un article
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/articles
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "sku": "SCN-ART-01",
+    "name": "Article Scénario",
+    "description": "Créé par la collection de démonstration.",
+    "price": 2499
+  }
+}
+
+vars:post-response {
+  articleId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.price: eq 2499
+}

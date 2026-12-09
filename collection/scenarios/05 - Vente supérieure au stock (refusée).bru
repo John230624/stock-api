@@ -1,0 +1,27 @@
+meta {
+  name: 05 - Vente supérieure au stock (refusée)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/stock-operations/sale
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "store_id": {{storeId}},
+    "article_id": {{articleId}},
+    "quantity": 1000,
+    "seller_id": {{sellerId}}
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error.code: eq "INSUFFICIENT_STOCK"
+  res.body.error.details.requested: eq 1000
+  res.body.error.details.available: eq 42
+}

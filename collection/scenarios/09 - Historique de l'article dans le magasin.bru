@@ -1,0 +1,23 @@
+meta {
+  name: 09 - Historique de l'article dans le magasin
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/stores/{{storeId}}/articles/{{articleId}}/movements?order=asc
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.meta.total: eq 3
+  res.body.data[0].operation.type: eq "supply"
+  res.body.data[0].stock_after: eq 50
+  res.body.data[1].operation.type: eq "sale"
+  res.body.data[1].operation.seller.id: eq {{sellerId}}
+  res.body.data[1].stock_after: eq 42
+  res.body.data[2].operation.type: eq "transfer"
+  res.body.data[2].stock_after: eq 30
+}

@@ -38,10 +38,22 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+
+            /*
+             * Réglages de concurrence SQLite (voir README, section « Mes choix ») :
+             *
+             * - busy_timeout : au lieu d'échouer immédiatement avec « database is locked »,
+             *   une connexion attend jusqu'à N millisecondes que le verrou d'écriture se libère.
+             * - journal_mode WAL : les lectures ne sont pas bloquées par une écriture en cours.
+             * - transaction_mode IMMEDIATE : chaque transaction prend le verrou d'écriture dès
+             *   son ouverture. Les opérations de stock sont ainsi sérialisées, ce qui évite
+             *   qu'une transaction lise une quantité devenue obsolète avant d'écrire.
+             *   (SQLite ignore SELECT ... FOR UPDATE, donc lockForUpdate() ne protège rien ici.)
+             */
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 5000),
+            'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
+            'synchronous' => env('DB_SYNCHRONOUS', 'normal'),
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

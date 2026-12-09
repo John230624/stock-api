@@ -1,0 +1,18 @@
+meta {
+  name: Détail du transfert
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/stock-operations/{{transferId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.type: eq "transfer"
+  res.body.data.movements[0].store_id: eq {{storeId}}
+  res.body.data.movements[1].store_id: eq {{otherStoreId}}
+}
