@@ -1,0 +1,23 @@
+meta {
+  name: Fixer un seuil d'alerte
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/stores/{{storeId}}/articles/{{articleId}}/low-stock-threshold
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "low_stock_threshold": 40
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.low_stock_threshold: eq 40
+  res.body.data.is_low_stock: eq true
+}

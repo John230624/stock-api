@@ -1,0 +1,16 @@
+meta {
+  name: Stocks sous leur seuil
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/stocks/low?per_page=20
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.meta.total: gt 0
+}

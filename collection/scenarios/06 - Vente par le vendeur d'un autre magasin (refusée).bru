@@ -1,0 +1,26 @@
+meta {
+  name: 06 - Vente par le vendeur d'un autre magasin (refusée)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/stock-operations/sale
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "store_id": {{storeId}},
+    "article_id": {{articleId}},
+    "quantity": 1,
+    "seller_id": {{otherStoreSellerId}}
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error.code: eq "SELLER_NOT_ALLOWED"
+  res.body.error.details.reason: eq "not_assigned_to_store"
+}
