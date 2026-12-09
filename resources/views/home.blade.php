@@ -127,7 +127,7 @@
 
         /* Cartes */
         .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-        .card-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+        .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
         .card-header h2 { font-size: 1rem; }
         .card-header p { margin: 0.125rem 0 0; color: var(--muted); font-size: 0.8125rem; }
         .card-body { padding: 1.25rem; }
@@ -158,6 +158,7 @@
         .method-put { background: var(--primary-subtle); color: var(--primary-emphasis); }
 
         select {
+            max-width: 100%;
             font: inherit; color: var(--text); background: var(--surface);
             border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.375rem 0.75rem;
         }
