@@ -1,0 +1,28 @@
+meta {
+  name: 01d - Connexion du nouveau vendeur
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{sellerEmail}}",
+    "password": "{{newSellerPassword}}",
+    "device_name": "bruno"
+  }
+}
+
+vars:post-response {
+  sellerToken: res.body.data.token
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.seller.id: eq {{sellerId}}
+}

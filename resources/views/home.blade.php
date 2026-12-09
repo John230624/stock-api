@@ -347,7 +347,12 @@
 }</pre>
             </article>
             <article class="card">
-                <div class="card-header"><div><h2>Codes d'erreur</h2></div></div>
+                <div class="card-header">
+                    <div>
+                        <h2>Codes d'erreur</h2>
+                        <p>Toutes les routes exigent <code>Authorization: Bearer &lt;jeton&gt;</code>, sauf la connexion.</p>
+                    </div>
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>HTTP</th><th>Code</th><th>Cas</th></tr></thead>
@@ -356,6 +361,10 @@
                             <tr><td>422</td><td><code>SELLER_NOT_ALLOWED</code></td><td class="endpoint-desc">Vendeur d'un autre magasin ou désactivé</td></tr>
                             <tr><td>422</td><td><code>SAME_STORE_TRANSFER</code></td><td class="endpoint-desc">Source et destination identiques</td></tr>
                             <tr><td>422</td><td><code>VALIDATION_FAILED</code></td><td class="endpoint-desc">Données invalides, détail par champ</td></tr>
+                            <tr><td>401</td><td><code>UNAUTHENTICATED</code></td><td class="endpoint-desc">Jeton absent, invalide ou expiré</td></tr>
+                            <tr><td>401</td><td><code>INVALID_CREDENTIALS</code></td><td class="endpoint-desc">E-mail ou mot de passe incorrect</td></tr>
+                            <tr><td>403</td><td><code>SELLER_INACTIVE</code></td><td class="endpoint-desc">Connexion d'un vendeur désactivé</td></tr>
+                            <tr><td>429</td><td><code>TOO_MANY_REQUESTS</code></td><td class="endpoint-desc">Plus de 6 tentatives de connexion par minute</td></tr>
                             <tr><td>404</td><td><code>NOT_FOUND</code></td><td class="endpoint-desc">Ressource ou route introuvable</td></tr>
                             <tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td class="endpoint-desc">Erreur inattendue, sans détail en production</td></tr>
                         </tbody>

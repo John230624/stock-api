@@ -1,7 +1,7 @@
 meta {
   name: 05 - Vente supérieure au stock (refusée)
   type: http
-  seq: 7
+  seq: 9
 }
 
 post {
@@ -10,12 +10,15 @@ post {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{sellerToken}}
+}
+
 body:json {
   {
     "store_id": {{storeId}},
     "article_id": {{articleId}},
-    "quantity": 1000,
-    "seller_id": {{sellerId}}
+    "quantity": 1000
   }
 }
 

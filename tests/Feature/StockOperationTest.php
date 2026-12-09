@@ -36,7 +36,7 @@ class StockOperationTest extends TestCase
 
         $this->store = Store::factory()->create();
         $this->article = Article::factory()->create();
-        $this->seller = Seller::factory()->for($this->store)->create();
+        $this->seller = $this->actingAsSeller(Seller::factory()->for($this->store)->create());
     }
 
     #[Test]
@@ -66,7 +66,6 @@ class StockOperationTest extends TestCase
             'store_id' => $this->store->id,
             'article_id' => $this->article->id,
             'quantity' => 4,
-            'seller_id' => $this->seller->id,
         ])
             ->assertCreated()
             ->assertJsonPath('data.seller.id', $this->seller->id)
@@ -85,7 +84,6 @@ class StockOperationTest extends TestCase
             'store_id' => $this->store->id,
             'article_id' => $this->article->id,
             'quantity' => 5,
-            'seller_id' => $this->seller->id,
         ])
             ->assertStatus(409)
             ->assertJsonPath('error.code', 'INSUFFICIENT_STOCK')
@@ -100,13 +98,12 @@ class StockOperationTest extends TestCase
     public function une_vente_par_un_vendeur_d_un_autre_magasin_est_refusee(): void
     {
         $this->supply($this->store, 10);
-        $outsider = Seller::factory()->create(); // affecté à un autre magasin
+        $this->actingAsSeller(); // vendeur affecté à un autre magasin
 
         $this->postJson('/api/stock-operations/sale', [
             'store_id' => $this->store->id,
             'article_id' => $this->article->id,
             'quantity' => 1,
-            'seller_id' => $outsider->id,
         ])
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'SELLER_NOT_ALLOWED')
@@ -119,13 +116,12 @@ class StockOperationTest extends TestCase
     public function une_vente_par_un_vendeur_desactive_est_refusee(): void
     {
         $this->supply($this->store, 10);
-        $inactive = Seller::factory()->for($this->store)->inactive()->create();
+        $this->actingAsSeller(Seller::factory()->for($this->store)->inactive()->create());
 
         $this->postJson('/api/stock-operations/sale', [
             'store_id' => $this->store->id,
             'article_id' => $this->article->id,
             'quantity' => 1,
-            'seller_id' => $inactive->id,
         ])
             ->assertStatus(422)
             ->assertJsonPath('error.details.reason', 'inactive');
@@ -203,6 +199,56 @@ class StockOperationTest extends TestCase
                 ->assertStatus(422)
                 ->assertJsonPath('error.code', 'VALIDATION_FAILED');
         }
+    }
+
+    #[Test]
+    public function le_vendeur_enregistre_est_celui_du_jeton_et_non_un_champ_de_la_requete(): void
+    {
+        $this->supply($this->store, 10);
+        $other = Seller::factory()->for($this->store)->create();
+
+        // Un seller_id glissé dans le corps est ignoré : il ne fait pas partie des champs validés.
+        $this->postJson('/api/stock-operations/sale', [
+            'store_id' => $this->store->id,
+            'article_id' => $this->article->id,
+            'quantity' => 1,
+            'seller_id' => $other->id,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.seller.id', $this->seller->id);
+    }
+
+    #[Test]
+    public function un_approvisionnement_par_un_vendeur_d_un_autre_magasin_est_refuse(): void
+    {
+        $this->actingAsSeller();
+
+        $this->postJson('/api/stock-operations/supply', [
+            'store_id' => $this->store->id,
+            'article_id' => $this->article->id,
+            'quantity' => 5,
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'SELLER_NOT_ALLOWED');
+
+        $this->assertSame(0, $this->quantityOf($this->store));
+    }
+
+    #[Test]
+    public function une_operation_sans_jeton_est_refusee(): void
+    {
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeaders(['Authorization' => ''])
+            ->postJson('/api/stock-operations/supply', [
+                'store_id' => $this->store->id,
+                'article_id' => $this->article->id,
+                'quantity' => 5,
+            ])
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+
+        $this->assertSame(0, StockOperation::query()->count());
     }
 
     /**

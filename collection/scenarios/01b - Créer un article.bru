@@ -1,7 +1,7 @@
 meta {
   name: 01b - Créer un article
   type: http
-  seq: 2
+  seq: 3
 }
 
 post {
@@ -10,9 +10,13 @@ post {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{managerToken}}
+}
+
 body:json {
   {
-    "sku": "SCN-ART-01",
+    "sku": "SCN-ART-{{runId}}",
     "name": "Article Scénario",
     "description": "Créé par la collection de démonstration.",
     "price": 2499
@@ -21,6 +25,7 @@ body:json {
 
 vars:post-response {
   articleId: res.body.data.id
+  articleSku: res.body.data.sku
 }
 
 assert {

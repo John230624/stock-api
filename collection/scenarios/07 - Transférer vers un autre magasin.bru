@@ -1,7 +1,7 @@
 meta {
   name: 07 - Transférer vers un autre magasin
   type: http
-  seq: 9
+  seq: 11
 }
 
 post {
@@ -10,13 +10,16 @@ post {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{sellerToken}}
+}
+
 body:json {
   {
     "source_store_id": {{storeId}},
     "destination_store_id": {{otherStoreId}},
     "article_id": {{articleId}},
     "quantity": 12,
-    "seller_id": {{sellerId}},
     "reason": "Renfort du magasin de Cotonou"
   }
 }

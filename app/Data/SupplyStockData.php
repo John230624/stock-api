@@ -9,7 +9,8 @@ final readonly class SupplyStockData
 {
     /**
      * @param  int  $quantity  Quantité entrante, strictement positive.
-     * @param  int|null  $sellerId  Vendeur qui réceptionne, facultatif.
+     * @param  int|null  $sellerId  Vendeur qui réceptionne. Toujours renseigné par l'API (vendeur
+     *                              authentifié) ; null réservé aux usages internes (seeders, commandes).
      */
     public function __construct(
         public int $storeId,

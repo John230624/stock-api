@@ -1,13 +1,17 @@
 meta {
   name: 08c - Stock destination inchangé
   type: http
-  seq: 12
+  seq: 14
 }
 
 get {
-  url: {{baseUrl}}/stores/{{otherStoreId}}/stocks?search=SCN-ART-01
+  url: {{baseUrl}}/stores/{{otherStoreId}}/stocks?search={{articleSku}}
   body: none
   auth: none
+}
+
+headers {
+  Authorization: Bearer {{sellerToken}}
 }
 
 assert {

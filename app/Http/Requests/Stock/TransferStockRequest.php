@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Stock;
 
 use App\Data\TransferStockData;
+use App\Http\Requests\Concerns\IdentifiesSeller;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -10,6 +11,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class TransferStockRequest extends FormRequest
 {
+    use IdentifiesSeller;
+
     /**
      * @return array<string, mixed>
      */
@@ -20,7 +23,6 @@ class TransferStockRequest extends FormRequest
             'destination_store_id' => ['required', 'integer', 'exists:stores,id', 'different:source_store_id'],
             'article_id' => ['required', 'integer', 'exists:articles,id'],
             'quantity' => ['required', 'integer', 'min:1', 'max:'.StockRules::MAX_QUANTITY],
-            'seller_id' => ['nullable', 'integer', 'exists:sellers,id'],
             'reason' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -35,7 +37,7 @@ class TransferStockRequest extends FormRequest
             destinationStoreId: $this->integer('destination_store_id'),
             articleId: $this->integer('article_id'),
             quantity: $this->integer('quantity'),
-            sellerId: $this->filled('seller_id') ? $this->integer('seller_id') : null,
+            sellerId: $this->authenticatedSellerId(),
             reason: $this->validated('reason'),
         );
     }

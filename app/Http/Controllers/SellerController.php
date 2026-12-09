@@ -7,6 +7,7 @@ use App\Http\Requests\Seller\ListSellersRequest;
 use App\Http\Requests\Seller\UpdateSellerRequest;
 use App\Http\Resources\SellerResource;
 use App\Models\Seller;
+use App\Services\SellerAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -14,7 +15,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  * Gestion des vendeurs.
  *
  * Pas de suppression : un vendeur peut être l'auteur d'opérations de stock.
- * Pour retirer un vendeur, on le désactive (is_active = false) ; il ne peut alors plus vendre.
+ * Pour retirer un vendeur, on le désactive (is_active = false) : ses jetons sont révoqués
+ * et il ne peut plus se connecter ni agir sur le stock.
  */
 class SellerController extends Controller
 {
@@ -56,9 +58,14 @@ class SellerController extends Controller
     /**
      * PATCH /api/sellers/{seller}
      */
-    public function update(UpdateSellerRequest $request, Seller $seller): SellerResource
+    public function update(UpdateSellerRequest $request, Seller $seller, SellerAuthService $auth): SellerResource
     {
         $seller->update($request->validated());
+
+        // Un vendeur désactivé ou dont le mot de passe change perd ses sessions en cours.
+        if ($seller->wasChanged('password') || ($seller->wasChanged('is_active') && ! $seller->is_active)) {
+            $auth->revokeAllTokens($seller);
+        }
 
         return SellerResource::make($seller->load('store'));
     }

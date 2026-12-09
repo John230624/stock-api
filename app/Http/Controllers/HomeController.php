@@ -43,6 +43,11 @@ class HomeController extends Controller
     private function endpoints(): array
     {
         return [
+            'Authentification' => [
+                ['POST', '/api/auth/login', 'Connexion : e-mail et mot de passe, renvoie un jeton (seule route publique)'],
+                ['GET', '/api/auth/me', 'Vendeur associé au jeton'],
+                ['POST', '/api/auth/logout', 'Révoque le jeton utilisé'],
+            ],
             'Magasins' => [
                 ['GET', '/api/stores', 'Liste paginée · filtre search'],
                 ['POST', '/api/stores', 'Créer un magasin'],
@@ -51,7 +56,7 @@ class HomeController extends Controller
             ],
             'Vendeurs' => [
                 ['GET', '/api/sellers', 'Liste paginée · filtres search, store_id, is_active'],
-                ['POST', '/api/sellers', 'Créer un vendeur'],
+                ['POST', '/api/sellers', 'Créer un vendeur (avec mot de passe)'],
                 ['GET', '/api/sellers/{seller}', "Détail d'un vendeur"],
                 ['PUT|PATCH', '/api/sellers/{seller}', 'Modifier ou désactiver un vendeur'],
             ],
@@ -68,9 +73,9 @@ class HomeController extends Controller
                 ['GET', '/api/stocks/low', 'Stocks sous leur seuil · filtres store_id, article_id'],
             ],
             'Opérations' => [
-                ['POST', '/api/stock-operations/supply', 'Approvisionner un magasin'],
-                ['POST', '/api/stock-operations/sale', 'Enregistrer une vente'],
-                ['POST', '/api/stock-operations/transfer', 'Transférer entre deux magasins'],
+                ['POST', '/api/stock-operations/supply', 'Approvisionner son magasin'],
+                ['POST', '/api/stock-operations/sale', 'Enregistrer une vente dans son magasin'],
+                ['POST', '/api/stock-operations/transfer', 'Transférer depuis son magasin vers un autre'],
                 ['GET', '/api/stock-operations/{operation}', "Détail d'une opération et de ses mouvements"],
             ],
         ];

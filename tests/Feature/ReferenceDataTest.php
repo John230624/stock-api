@@ -18,6 +18,13 @@ class ReferenceDataTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsSeller();
+    }
+
     #[Test]
     public function un_magasin_est_cree_puis_retrouve_par_recherche(): void
     {
@@ -65,10 +72,26 @@ class ReferenceDataTest extends TestCase
             'first_name' => 'Awa',
             'last_name' => 'Dossou',
             'email' => 'awa@demo.test',
+            'password' => 'motdepasse1',
         ])
             ->assertCreated()
             ->assertJsonPath('data.is_active', true)
-            ->assertJsonPath('data.store.id', $store->id);
+            ->assertJsonPath('data.store.id', $store->id)
+            ->assertJsonMissingPath('data.password');
+    }
+
+    #[Test]
+    public function un_mot_de_passe_trop_faible_est_refuse(): void
+    {
+        $this->postJson('/api/sellers', [
+            'store_id' => Store::factory()->create()->id,
+            'first_name' => 'Awa',
+            'last_name' => 'Dossou',
+            'email' => 'awa@demo.test',
+            'password' => 'court',
+        ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['password']]]);
     }
 
     #[Test]

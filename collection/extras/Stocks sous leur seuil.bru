@@ -10,6 +10,10 @@ get {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{sellerToken}}
+}
+
 assert {
   res.status: eq 200
   res.body.meta.total: gt 0

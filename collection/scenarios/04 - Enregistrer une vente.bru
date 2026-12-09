@@ -1,7 +1,7 @@
 meta {
   name: 04 - Enregistrer une vente
   type: http
-  seq: 6
+  seq: 8
 }
 
 post {
@@ -10,12 +10,15 @@ post {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{sellerToken}}
+}
+
 body:json {
   {
     "store_id": {{storeId}},
     "article_id": {{articleId}},
-    "quantity": 8,
-    "seller_id": {{sellerId}}
+    "quantity": 8
   }
 }
 
