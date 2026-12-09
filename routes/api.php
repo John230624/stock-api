@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\LowStockController;
+use App\Http\Controllers\SellerController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\StockOperationController;
 use App\Http\Controllers\StoreController;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 
 // Référentiel. Pas de suppression : ces entités sont référencées par l'historique du stock.
 Route::apiResource('stores', StoreController::class)->except('destroy');
+Route::apiResource('sellers', SellerController::class)->except('destroy');
+Route::apiResource('articles', ArticleController::class)->except('destroy');
 
 // Consultation du stock
 Route::get('stores/{store}/stocks', [StoreStockController::class, 'index'])
