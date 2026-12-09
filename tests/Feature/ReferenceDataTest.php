@@ -28,14 +28,15 @@ class ReferenceDataTest extends TestCase
     #[Test]
     public function un_magasin_est_cree_puis_retrouve_par_recherche(): void
     {
-        $this->postJson('/api/stores', ['code' => 'CTN-02', 'name' => 'Cotonou Port'])
+        $this->postJson('/api/stores', ['code' => 'CTN-02', 'name' => 'Cotonou Xwlacodji'])
             ->assertCreated()
             ->assertJsonPath('data.code', 'CTN-02')
             ->assertJsonPath('data.address', null);
 
         Store::factory()->create(['code' => 'ZZZ-99', 'name' => 'Autre']);
 
-        $this->getJson('/api/stores?search=Port')
+        // Terme absent des noms générés par la factory (« Magasin <ville> ») : résultat déterministe.
+        $this->getJson('/api/stores?search=Xwlacodji')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.code', 'CTN-02');
